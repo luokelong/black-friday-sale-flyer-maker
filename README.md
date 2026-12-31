@@ -27,7 +27,7 @@ Visit [https://printreadytool.com/tools/black-friday-sale-flyer-maker](https://p
 | --------------------- | ---- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | **Ink Saver**         | Free | Crisp black-and-white high-contrast geometry on a clean white background                         | Everyday office printing, quick flyers, and low-ink runs          |
 | **Electric Midnight** | Pro  | Deep matte black poster with layered electric cyan and cobalt diagonal corner slashes            | Storefront windows, electronics retail, and high-impact promos    |
-| **Luxury Noir Gold**  | Pro  | Obsidian canvas with champagne gold accents, fine inner border, and editorial serif display type | Boutiques, jewelry stores, salons, and VIP Black Friday previews  |
+| **Luxury Noir Gold**  | Pro  | Full-bleed obsidian canvas with champagne gold diagonals and editorial serif display type        | Boutiques, jewelry stores, salons, and VIP Black Friday previews  |
 | **Crimson Flash**     | Pro  | Deep carbon backdrop with vivid retail crimson diagonals and bold red CTA badge                  | High-foot-traffic retail doors, flash sales, and doorbuster deals |
 
 > All **Pro** themes can be previewed freely in real time before upgrading. Free-tier downloads using the **Ink Saver** theme include a subtle centered `PrintReadyTool.com` footer credit; Pro members and all Pro themes export completely watermark-free.

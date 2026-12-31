@@ -116,12 +116,12 @@ const FLYER_PALETTES: Record<ThemeId, FlyerPalette> = {
     displayFont: '"Helvetica", Arial, sans-serif',
     sansFont: '"Helvetica", Arial, sans-serif',
     monoFont: '"Courier", monospace',
-    cutGuideStroke: '#94A3B8',
+    cutGuideStroke: '#64748B',
   },
   'luxury-noir-gold': {
     tileBg: '#111113',
     tileBorder: null,
-    innerFrame: '#3F341D',
+    innerFrame: null,
     ribbonColors: ['#E2BE66', '#B98D32', '#6E511B', '#3B2B0E'],
     ribbonStroke: null,
     dotGridFill: '#E6D5A9',
@@ -142,7 +142,7 @@ const FLYER_PALETTES: Record<ThemeId, FlyerPalette> = {
     displayFont: '"Times", Georgia, serif',
     sansFont: '"Helvetica", Arial, sans-serif',
     monoFont: '"Courier", monospace',
-    cutGuideStroke: '#94A3B8',
+    cutGuideStroke: '#8A7340',
   },
   'crimson-flash': {
     tileBg: '#120D0F',
@@ -168,7 +168,7 @@ const FLYER_PALETTES: Record<ThemeId, FlyerPalette> = {
     displayFont: '"Helvetica", Arial, sans-serif',
     sansFont: '"Helvetica", Arial, sans-serif',
     monoFont: '"Courier", monospace',
-    cutGuideStroke: '#94A3B8',
+    cutGuideStroke: '#944A59',
   },
 };
 
@@ -366,6 +366,7 @@ interface FlyerTileProps {
   copy: FlyerCopyData;
   palette: FlyerPalette;
   isLandscape: boolean;
+  isFullBleed: boolean;
   tileKey: string;
 }
 
@@ -374,6 +375,7 @@ function FlyerTile({
   copy,
   palette,
   isLandscape,
+  isFullBleed,
   tileKey,
 }: FlyerTileProps) {
   const { x, y, w, h } = bounds;
@@ -427,11 +429,14 @@ function FlyerTile({
   // Vertical 5-dot stepped accent columns (top-right edge & bottom-left edge)
   const colDotR = Math.max(2.2, minDim * (isLandscape ? 0.0155 : 0.0145));
   const colDotStep = colDotR * 3.25;
-  const colInsetX = Math.max(12, w * (isLandscape ? 0.055 : 0.075));
+  const colInsetX = Math.max(
+    isFullBleed ? 22 : 12,
+    w * (isLandscape ? 0.065 : 0.078)
+  );
   const rightColX = x + w - colInsetX;
-  const rightColStartY = y + h * (isLandscape ? 0.12 : 0.085);
+  const rightColStartY = y + h * (isLandscape ? 0.14 : 0.095);
   const leftColX = x + colInsetX;
-  const leftColEndY = y + h * (isLandscape ? 0.88 : 0.915);
+  const leftColEndY = y + h * (isLandscape ? 0.86 : 0.905);
 
   // Clean sanitized display strings
   const kicker = clampText(copy.kicker, 36).toUpperCase();
@@ -444,13 +449,13 @@ function FlyerTile({
   const websiteText = clampText(copy.websiteText, 56);
   const storeDetails = clampText(copy.storeDetails, 64);
 
-  // Safe inner text width (leaves breathing room from corner slashes & dot columns)
-  const textSafeW = w * (isLandscape ? 0.64 : 0.78);
+  // Safe inner text width (leaves generous print-safe margin from edges, corner slashes & dot columns)
+  const textSafeW = w * (isLandscape ? 0.62 : isFullBleed ? 0.74 : 0.78);
   const isSerifDisplay = palette.displayFont.includes('Times');
   const displayCharRatio = isSerifDisplay ? 0.68 : 0.64;
 
   // Adaptive vertical rhythm scale factor driven by tile height
-  const s = h / 720;
+  const s = (isFullBleed ? h * 0.92 : h) / 720;
 
   // Compute font sizes dynamically so custom copy never overflows
   const kickerSize = kicker
@@ -596,7 +601,7 @@ function FlyerTile({
   }
 
   const totalBlockHeight = blocks.reduce((acc, b) => acc + b.height + b.gapAfter, 0);
-  const maxAllowedHeight = h * (isLandscape ? 0.86 : 0.78);
+  const maxAllowedHeight = h * (isLandscape ? 0.8 : isFullBleed ? 0.74 : 0.78);
   const verticalCompression =
     totalBlockHeight > maxAllowedHeight ? maxAllowedHeight / totalBlockHeight : 1;
 
@@ -648,19 +653,6 @@ function FlyerTile({
           strokeWidth={palette.ribbonStroke ? 0.5 : 0}
         />
       ))}
-
-      {/* Luxury Noir Gold subtle inner hairline frame */}
-      {palette.innerFrame ? (
-        <rect
-          x={x + Math.max(6, minDim * 0.024)}
-          y={y + Math.max(6, minDim * 0.024)}
-          width={w - Math.max(12, minDim * 0.048)}
-          height={h - Math.max(12, minDim * 0.048)}
-          fill="none"
-          stroke={palette.innerFrame}
-          strokeWidth={0.75}
-        />
-      ) : null}
 
       {/* Top-Right 4x4 Micro Dot Matrix */}
       <g>
@@ -925,6 +917,7 @@ export function BlackFridayFlyerCanvas({
   const palette = FLYER_PALETTES[themeId];
   const activeTheme =
     THEME_OPTIONS.find((option) => option.id === themeId) ?? THEME_OPTIONS[0];
+  const isFullBleed = activeTheme.isPro;
   const showFreeWatermark = hostTier !== 'pro' && !activeTheme.isPro;
 
   const { widthPt, heightPt, marginPt } = paper;
@@ -937,30 +930,65 @@ export function BlackFridayFlyerCanvas({
   const aspectClass =
     paper.id === 'a4' ? 'aspect-[595.28/841.89]' : 'aspect-[612/792]';
 
-  // Compute tile rectangles inside the 36pt safe margin
+  // Pro themes fill the entire sheet edge-to-edge (full-bleed); Ink Saver stays framed in the 36pt safe margin
   const tiles: { bounds: RectBounds; isLandscape: boolean; key: string }[] = [];
 
   if (layoutMode === 'poster') {
     tiles.push({
-      bounds: { x: innerX, y: innerY, w: innerW, h: innerH },
+      bounds: isFullBleed
+        ? { x: 0, y: 0, w: widthPt, h: heightPt }
+        : { x: innerX, y: innerY, w: innerW, h: innerH },
       isLandscape: false,
       key: 'poster-0',
     });
   } else if (layoutMode === 'half-sheet') {
-    const gutter = 16;
-    const tileH = (innerH - gutter) / 2;
-    tiles.push(
-      {
-        bounds: { x: innerX, y: innerY, w: innerW, h: tileH },
-        isLandscape: true,
-        key: 'half-0',
-      },
-      {
-        bounds: { x: innerX, y: innerY + tileH + gutter, w: innerW, h: tileH },
-        isLandscape: true,
-        key: 'half-1',
+    if (isFullBleed) {
+      const tileH = heightPt / 2;
+      tiles.push(
+        {
+          bounds: { x: 0, y: 0, w: widthPt, h: tileH },
+          isLandscape: true,
+          key: 'half-0',
+        },
+        {
+          bounds: { x: 0, y: tileH, w: widthPt, h: tileH },
+          isLandscape: true,
+          key: 'half-1',
+        }
+      );
+    } else {
+      const gutter = 16;
+      const tileH = (innerH - gutter) / 2;
+      tiles.push(
+        {
+          bounds: { x: innerX, y: innerY, w: innerW, h: tileH },
+          isLandscape: true,
+          key: 'half-0',
+        },
+        {
+          bounds: { x: innerX, y: innerY + tileH + gutter, w: innerW, h: tileH },
+          isLandscape: true,
+          key: 'half-1',
+        }
+      );
+    }
+  } else if (isFullBleed) {
+    const tileW = widthPt / 2;
+    const tileH = heightPt / 2;
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < 2; col += 1) {
+        tiles.push({
+          bounds: {
+            x: col * tileW,
+            y: row * tileH,
+            w: tileW,
+            h: tileH,
+          },
+          isLandscape: false,
+          key: `quarter-${row}-${col}`,
+        });
       }
-    );
+    }
   } else {
     const gutter = 14;
     const tileW = (innerW - gutter) / 2;
@@ -981,8 +1009,12 @@ export function BlackFridayFlyerCanvas({
     }
   }
 
-  const cutMidY = innerY + innerH / 2;
-  const cutMidX = innerX + innerW / 2;
+  const cutMidY = isFullBleed ? heightPt / 2 : innerY + innerH / 2;
+  const cutMidX = isFullBleed ? widthPt / 2 : innerX + innerW / 2;
+  const cutX1 = isFullBleed ? 0 : innerX - 10;
+  const cutX2 = isFullBleed ? widthPt : innerX + innerW + 10;
+  const cutY1 = isFullBleed ? 0 : innerY - 10;
+  const cutY2 = isFullBleed ? heightPt : innerY + innerH + 10;
   const displayAriaTitle = `${copy.headlineTop || 'Black'} ${copy.headlineBottom || 'Friday'} Sale Flyer`;
 
   return (
@@ -1000,10 +1032,16 @@ export function BlackFridayFlyerCanvas({
         role="img"
         aria-label={`${displayAriaTitle} - ${paper.shortLabel}`}
       >
-        {/* Full-bleed crisp white paper sheet */}
-        <rect x={0} y={0} width={widthPt} height={heightPt} fill="#FFFFFF" />
+        {/* Full-bleed paper background (dark canvas for Pro themes, white for Ink Saver) */}
+        <rect
+          x={0}
+          y={0}
+          width={widthPt}
+          height={heightPt}
+          fill={isFullBleed ? palette.tileBg : '#FFFFFF'}
+        />
 
-        {/* Flyer tile(s) within 36pt safe margin */}
+        {/* Flyer tile(s) */}
         {tiles.map((tile) => (
           <FlyerTile
             key={tile.key}
@@ -1012,6 +1050,7 @@ export function BlackFridayFlyerCanvas({
             copy={copy}
             palette={palette}
             isLandscape={tile.isLandscape}
+            isFullBleed={isFullBleed}
           />
         ))}
 
@@ -1019,13 +1058,13 @@ export function BlackFridayFlyerCanvas({
         {showCutGuides && layoutMode === 'half-sheet' ? (
           <g>
             <line
-              x1={innerX - 10}
+              x1={cutX1}
               y1={cutMidY}
-              x2={innerX + innerW + 10}
+              x2={cutX2}
               y2={cutMidY}
               stroke={palette.cutGuideStroke}
-              strokeWidth={0.75}
-              strokeDasharray="4 4"
+              strokeWidth={isFullBleed ? 0.85 : 0.75}
+              strokeDasharray={isFullBleed ? '5 5' : '4 4'}
             />
           </g>
         ) : null}
@@ -1033,22 +1072,22 @@ export function BlackFridayFlyerCanvas({
         {showCutGuides && layoutMode === 'quarter-cards' ? (
           <g>
             <line
-              x1={innerX - 10}
+              x1={cutX1}
               y1={cutMidY}
-              x2={innerX + innerW + 10}
+              x2={cutX2}
               y2={cutMidY}
               stroke={palette.cutGuideStroke}
-              strokeWidth={0.75}
-              strokeDasharray="4 4"
+              strokeWidth={isFullBleed ? 0.85 : 0.75}
+              strokeDasharray={isFullBleed ? '5 5' : '4 4'}
             />
             <line
               x1={cutMidX}
-              y1={innerY - 10}
+              y1={cutY1}
               x2={cutMidX}
-              y2={innerY + innerH + 10}
+              y2={cutY2}
               stroke={palette.cutGuideStroke}
-              strokeWidth={0.75}
-              strokeDasharray="4 4"
+              strokeWidth={isFullBleed ? 0.85 : 0.75}
+              strokeDasharray={isFullBleed ? '5 5' : '4 4'}
             />
           </g>
         ) : null}
