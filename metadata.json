@@ -1,0 +1,8 @@
+{
+  "name": "Black Friday Sale Flyer Maker",
+  "description": "Customize Black Friday sale headlines, discounts, promo codes, multi-up layouts, and print themes to download 100% vector PDF flyers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
